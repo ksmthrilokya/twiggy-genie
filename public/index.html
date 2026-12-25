@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Genie · Twiggy</title>
+  <meta name="theme-color" content="#fc8019">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-side="cart" data-view="chat">
+
+<!-- ============ Auth ============ -->
+<main id="auth" class="auth" hidden>
+  <section class="auth-card">
+    <div class="brand big"><span class="logo">T</span><div><b>Twiggy</b><small>Genie · order food by talking</small></div></div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-auth-tab="login" type="button">Log in</button>
+      <button class="tab" data-auth-tab="signup" type="button">Sign up</button>
+    </div>
+
+    <form id="loginForm" class="form" autocomplete="on">
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="btn primary" type="submit">Log in</button>
+    </form>
+
+    <form id="signupForm" class="form" autocomplete="on" hidden>
+      <label>Name <input name="name" required autocomplete="name"></label>
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Password <input name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <div class="row2">
+        <label>City <select name="city" data-cities></select></label>
+        <label>Diet
+          <select name="diet">
+            <option value="nonveg">Non-veg</option><option value="eggetarian">Eggetarian</option>
+            <option value="veg">Vegetarian</option><option value="jain">Jain</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="allergens"><legend>Allergens to avoid</legend><div data-allergens></div></fieldset>
+      <div class="row2">
+        <label>Default budget (₹) <input name="budget" type="number" min="50" step="10" value="500"></label>
+        <label>Delivery address <input name="address" placeholder="Flat, street, area"></label>
+      </div>
+      <button class="btn primary" type="submit">Create account</button>
+    </form>
+
+    <p id="authError" class="error" role="alert" hidden></p>
+    <div class="divider"><span>or</span></div>
+    <button id="demoBtn" class="btn ghost" type="button">Try instantly with a demo profile</button>
+    <p class="muted small">The demo creates a throw-away user via <code>POST /api/eval/token</code>.</p>
+  </section>
+</main>
+
+<!-- ============ App ============ -->
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="logo">T</span><b>Genie</b><span id="brainBadge" class="badge" title="Which brain answers"></span></div>
+    <div class="top-actions">
+      <button id="profileChip" class="chip" type="button" title="Edit profile"></button>
+      <button id="logoutBtn" class="btn small ghost" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- chat -->
+    <section class="chat pane-chat" aria-label="Chat with Genie">
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="chips" class="chips"></div>
+      <form id="composer" class="composer" autocomplete="off">
+        <textarea id="input" rows="1" placeholder="e.g. order something spicy under ₹300 that arrives in 30 minutes, no peanuts" maxlength="1000"></textarea>
+        <button id="sendBtn" class="btn primary" type="submit" aria-label="Send">Send</button>
+      </form>
+    </section>
+
+    <!-- side -->
+    <aside class="side" aria-label="Cart, browse and orders">
+      <nav class="side-tabs">
+        <button class="tab" data-go="cart" type="button">Cart <span class="count" data-cart-count>0</span></button>
+        <button class="tab" data-go="browse" type="button">Browse</button>
+        <button class="tab" data-go="orders" type="button">Orders <span class="count" data-order-count>0</span></button>
+      </nav>
+
+      <section id="pane-cart" class="side-pane"><div id="cartBody"></div></section>
+
+      <section id="pane-browse" class="side-pane">
+        <form id="searchForm" class="filters">
+          <input name="dish_query" placeholder="Dish, e.g. biryani">
+          <input name="cuisine" placeholder="Cuisine">
+          <input name="max_price" type="number" min="0" placeholder="Max ₹">
+          <input name="max_eta_minutes" type="number" min="0" placeholder="Max ETA (min)">
+          <input name="min_rating" type="number" min="0" max="5" step="0.1" placeholder="Min rating">
+          <select name="spice"><option value="">Any spice</option><option value="hot">Spicy (3+)</option><option value="mild">Mild (≤2)</option></select>
+          <label class="check"><input type="checkbox" name="veg_only"> Veg only</label>
+          <label class="check"><input type="checkbox" name="hide_closed" checked> Hide closed</label>
+          <button class="btn primary small" type="submit">Search</button>
+        </form>
+        <div id="browseBody"></div>
+      </section>
+
+      <section id="pane-orders" class="side-pane"><div id="ordersBody"></div></section>
+    </aside>
+  </div>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button data-go="chat" type="button">💬<span>Chat</span></button>
+    <button data-go="browse" type="button">🔎<span>Browse</span></button>
+    <button data-go="cart" type="button">🛒<span>Cart <i class="count" data-cart-count>0</i></span></button>
+    <button data-go="orders" type="button">📦<span>Orders <i class="count" data-order-count>0</i></span></button>
+  </nav>
+</div>
+
+<!-- ============ Dialogs ============ -->
+<dialog id="previewDlg">
+  <form method="dialog" class="dlg">
+    <h2>Confirm your order</h2>
+    <div id="previewBody"></div>
+    <label id="ackRow" class="ack" hidden><input id="ackBox" type="checkbox"> <span id="ackText"></span></label>
+    <p class="muted small" id="previewExpiry"></p>
+    <div class="dlg-actions">
+      <button value="cancel" class="btn ghost" type="submit">Not yet</button>
+      <button id="confirmBtn" class="btn primary" value="ok" type="button">Yes, place order</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="profileDlg">
+  <form id="profileForm" class="dlg form" method="dialog">
+    <h2>Your profile</h2>
+    <label>Name <input name="name"></label>
+    <div class="row2">
+      <label>City <select name="city" data-cities></select></label>
+      <label>Diet
+        <select name="diet">
+          <option value="nonveg">Non-veg</option><option value="eggetarian">Eggetarian</option>
+          <option value="veg">Vegetarian</option><option value="jain">Jain</option>
+        </select>
+      </label>
+    </div>
+    <fieldset class="allergens"><legend>Allergens to avoid</legend><div data-allergens></div></fieldset>
+    <div class="row2">
+      <label>Default budget (₹) <input name="budget" type="number" min="50" step="10"></label>
+      <label>Delivery address <input name="address"></label>
+    </div>
+    <p id="profileError" class="error" hidden></p>
+    <div class="dlg-actions">
+      <button id="mcpTokenBtn" class="btn ghost" type="button">Connect an MCP client…</button>
+      <button value="cancel" class="btn ghost" type="submit">Close</button>
+      <button id="saveProfile" class="btn primary" type="button">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="tokenDlg">
+  <form method="dialog" class="dlg">
+    <h2>Use Twiggy from any MCP client</h2>
+    <p class="muted small">Streamable HTTP endpoint with your personal bearer token. Treat the token like a password.</p>
+    <label>MCP URL <input id="mcpUrl" readonly></label>
+    <label>Bearer token <input id="mcpToken" readonly></label>
+    <label>Client config (Cursor / Claude Desktop via mcp-remote)<textarea id="mcpSnippet" rows="9" readonly></textarea></label>
+    <div class="dlg-actions"><button value="close" class="btn primary" type="submit">Done</button></div>
+  </form>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+</body>
+</html>
