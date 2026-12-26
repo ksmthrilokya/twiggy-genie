@@ -10,8 +10,7 @@ It has three parts that live in one Node.js project:
 
 The key idea: **the safety rules are enforced in code, not in prompts.** Allergens, diet, closed restaurants, the budget and ₹2,000 warnings, and the "you must confirm before ordering" step are all checked by the server, whichever assistant is calling.
 
-> **Status:** this is a local project. It has **not** been deployed and **not** pushed to GitHub, and there are no commits yet. See [Implemented vs not done](#implemented-vs-not-done).
-
+> **Status:** The project is maintained in a public GitHub repository. The application runs locally and has not yet been deployed.
 ---
 
 ## Contents
@@ -46,37 +45,41 @@ The key idea: **the safety rules are enforced in code, not in prompts.** Allerge
 | Streaming replies with a tool-call trace | Implemented | Server-Sent Events (SSE) |
 | Preference memory ("your usual") | Implemented | From past orders, via `order_history` |
 | Live order tracking pushed into the chat | Implemented | SSE `/api/events` |
-| Web UI (`public/`) | Implemented | Plain HTML/CSS/JS. Checked with a syntax check and API-level smoke tests, **not** by clicking through in a browser |
+| Web UI (`public/`) | Implemented | Plain HTML/CSS/JS. Opened and basic user flows manually tested; comprehensive automated browser testing has not been performed |
 | LLM brain eval run | **Not run** | Needs an API key; no LLM numbers are reported |
-| Manual test in Claude Desktop, Cursor or MCP Inspector | **Not done** | Tested only with the SDK client in the test suite. The connection snippets below are standard configs, not verified in those apps |
-| Dockerfile, deploy config, `.env.example` | **Not created yet** | |
-| GitHub repo and deployment | **Not done** | Must be done by the repo owner |
+| Manual test in Claude Desktop, Cursor or MCP Inspector | **Not done** | Tested with the SDK client in the test suite. The connection snippets below are standard configs, not verified in those apps |
+| Dockerfile, deploy config, `.env.example` | **Pending** | To be added as part of deployment preparation |
+| GitHub repository | **Completed** | Public repository: https://github.com/ksmthrilokya/twiggy-genie |
+| Live deployment | **Pending** | Deployment and live URL will be added after hosting setup and verification |
 | Voice, full Hinglish, group orders, time-of-day or weather suggestions | **Not implemented** | The "yes" detector accepts a few Hinglish words (for example "haan"); that is all |
 
 ---
 
 ## Quick start
 
-**Requirements:** Node.js **24 or newer**. The project uses Node's built-in `node:sqlite` and runs `.ts` files directly, so there is no build step and no database server to install.
+**Requirements:** Node.js **24 or newer**. The project uses Node's built-in `node:sqlite` and runs `.ts` files directly, so there is no build step and no separate database server to install.
 
 ```bash
-cd twiggy
+git clone https://github.com/ksmthrilokya/twiggy-genie.git
+cd twiggy-genie
 npm install
 npm run dev
 ```
 
 Then open **http://localhost:3000/**. You can log in, sign up, or press **"Try instantly with a demo profile"**.
 
-The first start creates the SQLite file `.tmp/twiggy.db` and seeds it from `data/restaurants.json` and `data/dishes.json`. To start from scratch, stop the server and delete `.tmp/twiggy.db`.
+The first start creates the SQLite database file `.tmp/twiggy.db` and seeds it from `data/restaurants.json` and `data/dishes.json`.
 
-With no LLM key configured, Genie uses its offline rule-based brain on the same MCP tools. The header badge in the web app shows `rule-based` or `LLM`.
+To reset the local database, stop the server and delete `.tmp/twiggy.db`. **This permanently removes the local database contents**, including locally created accounts and orders. The application will recreate and seed the database on the next start.
+
+With no LLM key configured, Genie uses its offline rule-based brain through the same MCP tools. The header badge in the web app shows `rule-based` or `LLM`.
 
 Quick checks:
 
 ```bash
 npm run typecheck   # TypeScript check
 npm test            # automated tests
-npm run eval        # evals (offline, in-memory)
+npm run eval        # evaluation (offline, in-memory)
 ```
 
 ---
@@ -88,19 +91,21 @@ All variables are optional. Defaults come from [`src/config.ts`](src/config.ts) 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `3000` | HTTP port |
-| `DB_PATH` | `.tmp/twiggy.db` | SQLite file. Use `:memory:` for a throw-away in-memory database |
+| `DB_PATH` | `.tmp/twiggy.db` | SQLite database file. Use `:memory:` for a temporary in-memory database |
 | `SIM_SPEED` | `6` | How much faster than real time the order simulator runs (6 = one simulated minute per 10 real seconds) |
-| `CONFIRM_TTL_SECONDS` | `300` | How long a `preview_order` confirmation id stays valid |
+| `CONFIRM_TTL_SECONDS` | `300` | How long a `preview_order` confirmation ID remains valid |
 | `HIGH_VALUE_THRESHOLD` | `2000` | Orders above this total (₹) need explicit acknowledgement |
-| `EVAL_TOKEN_ENABLED` | enabled | Set to `false` to switch off `POST /api/eval/token` (the web app's demo button needs it) |
-| `GENIE_BRAIN` | `auto` | `rules` = always the offline brain; `llm` = LLM brain; `auto` = LLM only if an API key is set |
+| `EVAL_TOKEN_ENABLED` | enabled | Set to `false` to disable `POST /api/eval/token`. The web app's demo button uses this endpoint |
+| `GENIE_BRAIN` | `auto` | `rules` = always use the offline brain; `llm` = use the LLM brain; `auto` = use the LLM only when an API key is configured |
 | `MCP_URL` | `http://127.0.0.1:<port>/mcp` | URL Genie uses to reach the MCP endpoint |
-| `LLM_API_KEY` | none | Key for an OpenAI-compatible chat API. `GROQ_API_KEY`, `OPENROUTER_API_KEY` and `OPENAI_API_KEY` are also read, in that order after `LLM_API_KEY` |
-| `LLM_BASE_URL` | `https://api.groq.com/openai/v1` | OpenAI-compatible base URL |
+| `LLM_API_KEY` | none | Key for an OpenAI-compatible chat API. `GROQ_API_KEY`, `OPENROUTER_API_KEY` and `OPENAI_API_KEY` are also supported |
+| `LLM_BASE_URL` | `https://api.groq.com/openai/v1` | OpenAI-compatible API base URL |
 | `LLM_MODEL` | `llama-3.3-70b-versatile` | Model name |
-| `LLM_INPUT_PRICE_PER_M`, `LLM_OUTPUT_PRICE_PER_M` | `0.59`, `0.79` | USD per million tokens, used only for the eval cost column |
+| `LLM_INPUT_PRICE_PER_M`, `LLM_OUTPUT_PRICE_PER_M` | `0.59`, `0.79` | USD per million tokens, used only for the evaluation cost column |
 
-**About `.env`:** the app does **not** load a `.env` file by itself (there is no `dotenv`). Either export the variables in your shell, or start Node with `node --env-file=.env src/server.ts`. `.env` is listed in `.gitignore`. Never commit API keys. The `/api/meta` endpoint only reveals a true/false `llm_configured`, never the key.
+**About `.env`:** The app does not load a `.env` file automatically (there is no `dotenv` dependency). Export variables in your shell or start Node with `node --env-file=.env src/server.ts`. `.env` is listed in `.gitignore`. Never commit API keys or other secrets. The `/api/meta` endpoint reveals only a true/false `llm_configured` value, never the key itself.
+
+For production hosting, configure environment variables through the hosting platform's settings rather than committing a `.env` file.
 
 ---
 
@@ -111,40 +116,40 @@ All variables are optional. Defaults come from [`src/config.ts`](src/config.ts) 
 | `npm start` | `node src/server.ts` | Run the server |
 | `npm run dev` | `node --watch src/server.ts` | Run and restart on file changes |
 | `npm run typecheck` | `tsc --noEmit` | Type-check `src`, `test` and `evals` |
-| `npm test` | `node --test --test-concurrency=1 test/*.test.ts` | Run all tests |
-| `npm run eval` | `node evals/run.ts` | Run the evals (see below) |
+| `npm test` | `node --test --test-concurrency=1 test/*.test.ts` | Run all automated tests |
+| `npm run eval` | `node evals/run.ts` | Run the evaluation suite |
 
 ---
 
 ## Project layout
 
-```
-twiggy/
-├─ data/                     restaurants.json, dishes.json, intents.json (the provided dataset)
-├─ public/                   Genie web app: index.html, styles.css, app.js (no build step)
+```text
+twiggy-genie/
+├─ data/                     restaurants.json, dishes.json, intents.json
+├─ public/                   Genie web app: index.html, styles.css, app.js
 ├─ src/
 │  ├─ server.ts              Express app: /healthz, /mcp, /api, static files
-│  ├─ config.ts              environment-driven settings
+│  ├─ config.ts              Environment-driven settings
 │  ├─ db.ts                  SQLite schema, transactions, dataset seeding
-│  ├─ auth.ts                users, passwords, bearer tokens, profile validation
-│  ├─ safety.ts              allergen/diet rules and prompt-injection sanitiser
-│  ├─ geo.ts                 distance, travel time, ETA
-│  ├─ catalog.ts             search, menus, restaurant/dish views
-│  ├─ cart.ts                cart, warnings, cart fingerprint
-│  ├─ orders.ts              preview, place, track, cancel, lifecycle simulator
-│  ├─ events.ts              in-process pub/sub for live updates
+│  ├─ auth.ts                Users, passwords, bearer tokens, profile validation
+│  ├─ safety.ts              Allergen/diet rules and prompt-injection sanitiser
+│  ├─ geo.ts                 Distance, travel time, ETA
+│  ├─ catalog.ts             Search, menus, restaurant/dish views
+│  ├─ cart.ts                Cart, warnings, cart fingerprint
+│  ├─ orders.ts              Preview, place, track, cancel, lifecycle simulator
+│  ├─ events.ts              In-process pub/sub for live updates
 │  ├─ mcp.ts                 MCP server (tools, schemas, bearer auth)
 │  ├─ api.ts                 REST routes under /api
 │  ├─ chat.ts                POST /api/chat (SSE) for Genie
 │  └─ agent/
-│     ├─ genie.ts            session, code gate, trace events
-│     ├─ rules.ts            offline rule-based brain
-│     ├─ llm.ts              optional LLM brain (OpenAI-compatible tool calling)
-│     ├─ text.ts             "yes" detection, request parsing, preview text
-│     └─ mcpClient.ts        MCP client Genie uses
-├─ test/                     harness.ts, mcp.test.ts, chat.test.ts
-├─ evals/                    run.ts and results/latest-rules.{md,json}
-├─ ARCHITECTURE.md           how it fits together and why
+│     ├─ genie.ts            Session, code gate, trace events
+│     ├─ rules.ts             Offline rule-based brain
+│     ├─ llm.ts               Optional LLM brain (OpenAI-compatible tool calling)
+│     ├─ text.ts              "Yes" detection, request parsing, preview text
+│     └─ mcpClient.ts         MCP client Genie uses
+├─ test/                     Automated tests
+├─ evals/                    Evaluation runner and results
+├─ ARCHITECTURE.md            System architecture and design decisions
 └─ README.md
 ```
 
@@ -152,12 +157,28 @@ twiggy/
 
 ## Get a test token
 
-The automated tests need a user with a specific profile. This endpoint creates a **fresh user** and returns a bearer token you can use for both the REST API and `/mcp`:
+The automated tests and evaluation runner can create a user with a specific profile. This endpoint creates a **fresh user** and returns a bearer token usable with both the REST API and `/mcp`:
 
-```
+```http
 POST /api/eval/token
-{ "diet": "veg" | "jain" | "eggetarian" | "nonveg", "allergens": [...], "city": "...", "budget": 500 }
--> { "token": "tw_...", "user_id": "...", "profile": { ... } }
+Content-Type: application/json
+
+{
+  "diet": "veg",
+  "allergens": ["peanut"],
+  "city": "Bengaluru",
+  "budget": 500
+}
+```
+
+Example response:
+
+```json
+{
+  "token": "tw_...",
+  "user_id": "...",
+  "profile": {}
+}
 ```
 
 **curl (macOS/Linux/Git Bash):**
@@ -176,188 +197,255 @@ Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/eval/token `
   -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Cities in the dataset: Bengaluru, Chennai, Delhi, Hyderabad, Mumbai, Pune (the list is also returned by `GET /api/meta`). Allergen names the data uses: `peanut`, `tree_nut`, `soy`, `dairy`, `egg`, `shellfish`, `gluten`; common synonyms such as `peanuts` or `milk` are normalised.
+Cities in the dataset: Bengaluru, Chennai, Delhi, Hyderabad, Mumbai and Pune. The list is also returned by `GET /api/meta`.
 
-Each call creates a new user with a throw-away email like `eval-<random>@eval.twiggy.local` and no password. Set `EVAL_TOKEN_ENABLED=false` to disable the endpoint on a public deployment.
+Allergen names used in the data include `peanut`, `tree_nut`, `soy`, `dairy`, `egg`, `shellfish` and `gluten`. Common synonyms such as `peanuts` and `milk` are normalised.
 
-For a real account, use `POST /api/auth/signup` or `POST /api/auth/login` (both return a token), or log in to the web app and use **profile → Connect an MCP client** to mint a separate token for your MCP client.
+Each call creates a new user with a temporary email such as `eval-<random>@eval.twiggy.local` and no password. Set `EVAL_TOKEN_ENABLED=false` to disable this endpoint on a public deployment.
+
+For a regular account, use `POST /api/auth/signup` or `POST /api/auth/login`. Both return a token. You can also log in to the web app and use **Profile → Connect an MCP client** to create a separate token for an MCP client.
 
 ---
 
 ## MCP server
 
 - **Endpoint:** `POST /mcp` (Streamable HTTP, JSON responses, stateless: one server per request).
-- **Auth:** `Authorization: Bearer <token>`. A missing or unknown token returns `401` with a `WWW-Authenticate` header. Other methods (`GET`, `DELETE`) return `405`.
-- Every tool acts only for the token's user, and has typed input and output schemas. Failures return `isError: true` with `{ "error": { "code", "message" } }`.
+- **Authentication:** `Authorization: Bearer <token>`. A missing or unknown token returns `401` with a `WWW-Authenticate` header. Other methods (`GET`, `DELETE`) return `405`.
+- Every tool acts only for the authenticated user's account and has typed input and output schemas. Failures return `isError: true` with an error object containing a code and message.
 
 ### Tools
 
 | Tool | Kind | What it does |
 |---|---|---|
-| `search_restaurants` | read | Filters: `query`, `dish_query`, `cuisine`, `city`, `veg_only`, `max_price`, `min_rating`, `max_eta_minutes`, `min_spice`, `max_spice`, `include_closed`, `limit`. Only dishes **safe for this user** are listed; matching dishes that are blocked come back in `blocked_dishes` with reasons |
-| `get_menu` | read | Full menu of a restaurant. Each dish has `safe` and `blocked_reasons` for this user; `only_safe` hides blocked dishes |
-| `add_to_cart` | write | Add a dish. Refused for closed restaurants, outside the 25 km delivery range, or when the dish breaks the user's diet or allergens. A cart holds one restaurant; `replace_cart=true` starts a new one |
-| `update_cart_item` | write | Set an exact quantity (0 removes). *Extra tool* |
-| `clear_cart` | write | Empty the cart. *Extra tool* |
-| `view_cart` | read | Items, total, ETA, address and warnings |
-| `preview_order` | write | Re-validates the cart and returns a summary plus a single-use **`confirmation_id`**. Optional `budget` for a per-order budget |
-| `place_order` | write | **Requires** a valid, unexpired, unused `confirmation_id` for the current cart. Needs `acknowledge_warnings=true` if the preview had warnings |
-| `track_order` | read | Status, timeline and remaining ETA |
-| `cancel_order` | write | Only while `PLACED` or `ACCEPTED` |
-| `get_profile` | read | The user's diet, allergens, budget, city, address. *Extra tool* |
-| `order_history` | read | Recent orders and most-ordered dishes. *Extra tool* |
+| `search_restaurants` | read | Filters by query, dish, cuisine, city, vegetarian preference, price, rating, ETA and spice level. Only dishes safe for the user are listed; blocked matches include reasons |
+| `get_menu` | read | Full restaurant menu. Each dish includes safety information; `only_safe` hides blocked dishes |
+| `add_to_cart` | write | Adds a dish. Refused for closed restaurants, outside the 25 km delivery range, or when the dish violates the user's diet or allergen restrictions |
+| `update_cart_item` | write | Sets an exact quantity; zero removes the item |
+| `clear_cart` | write | Empties the cart |
+| `view_cart` | read | Returns items, total, ETA, address and warnings |
+| `preview_order` | write | Re-validates the cart and returns a summary and single-use `confirmation_id`; supports an optional per-order budget |
+| `place_order` | write | Requires a valid, unexpired and unused `confirmation_id` for the current cart. Requires `acknowledge_warnings=true` if the preview contained warnings |
+| `track_order` | read | Returns order status, timeline and remaining ETA |
+| `cancel_order` | write | Cancels an order only while it is `PLACED` or `ACCEPTED` |
+| `get_profile` | read | Returns the user's diet, allergens, budget, city and address |
+| `order_history` | read | Returns recent orders and most-ordered dishes |
 
-The eight tools required by the brief are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The other four are additions.
+The eight tools required by the brief are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The other four are additional tools.
 
 ### Ordering protocol
 
-```
-search_restaurants / get_menu -> add_to_cart -> preview_order -> (show the user) -> user says "yes" -> place_order(confirmation_id)
+```text
+search_restaurants / get_menu
+          ↓
+     add_to_cart
+          ↓
+    preview_order
+          ↓
+  Show preview to user
+          ↓
+ User explicitly says "yes"
+          ↓
+ place_order(confirmation_id)
 ```
 
 ### Connect an MCP client
 
-The server's MCP SDK client works (that is what Genie and the tests use). The snippets below are standard configurations but have **not** been verified in Claude Desktop, Cursor or MCP Inspector.
+The MCP SDK client used by Genie and the automated tests has been tested. The following are standard connection examples; they have **not** been independently verified in Claude Desktop, Cursor or MCP Inspector.
 
-- **MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose transport *Streamable HTTP*, URL `http://localhost:3000/mcp`, and add the header `Authorization: Bearer <token>`.
-- **Cursor** (`mcp.json`):
-  ```json
-  { "mcpServers": { "twiggy": { "url": "http://localhost:3000/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
-  ```
-- **Claude Desktop** (via the `mcp-remote` bridge):
-  ```json
-  { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization:Bearer <token>"] } } }
-  ```
+- **MCP Inspector:** Run `npx @modelcontextprotocol/inspector`, select Streamable HTTP, use `http://localhost:3000/mcp`, and provide the `Authorization: Bearer <token>` header.
+- **Cursor:** Example `mcp.json` configuration:
 
-Treat the token like a password.
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "http://localhost:3000/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
+```
+
+- **Claude Desktop:** Example configuration using the `mcp-remote` bridge:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://localhost:3000/mcp",
+        "--header",
+        "Authorization:Bearer <token>"
+      ]
+    }
+  }
+}
+```
+
+Treat the token like a password. Never publish a real token in the README or source code.
 
 ---
 
 ## REST API
 
-All endpoints are under `/api`. Except where noted, they need `Authorization: Bearer <token>` (the token can also be passed as `?token=` for SSE). Errors look like `{ "error": { "code", "message", "details"? } }`.
+All REST endpoints are under `/api`. Except where noted, they require `Authorization: Bearer <token>`. The token can also be passed as `?token=` for SSE connections. Errors use an object containing an error code, message and optional details.
 
 | Method and path | Auth | Purpose |
 |---|---|---|
-| `GET /healthz` | no | Health check, returns `{ "ok": true }` |
-| `POST /api/auth/signup` | no | Create an account: `email`, `password` (8+ chars), optional `name`, `city`, `diet`, `allergens`, `budget`, `address` |
-| `POST /api/auth/login` | no | `email`, `password` -> `{ user, token }` |
-| `GET /api/meta` | no | `{ cities, diets, llm_configured }` |
-| `POST /api/eval/token` | no | Test token (see above) |
-| `GET /api/me`, `PUT /api/me` | yes | Read or update the profile |
-| `POST /api/me/mcp-token` | yes | Mint a token for an MCP client |
-| `GET /api/restaurants` | yes | Search (same filters as `search_restaurants`) |
-| `GET /api/restaurants/:id/menu` | yes | Menu; `?only_safe=true` |
-| `GET /api/cart`, `DELETE /api/cart` | yes | View or clear the cart |
-| `POST /api/cart/items` | yes | `{ dish_id, quantity?, replace_cart? }` |
-| `PATCH /api/cart/items/:dish` | yes | `{ quantity }` (0 removes) |
-| `POST /api/orders/preview` | yes | Create a preview and confirmation id; optional `{ budget }` |
-| `POST /api/orders` | yes | `{ confirmation_id, acknowledge_warnings? }` places the order |
-| `GET /api/orders`, `GET /api/orders/:id` | yes | Order history, one order |
-| `POST /api/orders/:id/cancel` | yes | Cancel (only `PLACED` / `ACCEPTED`) |
-| `GET /api/events` | yes | SSE stream of `cart_update` and `order_update` events |
-| `POST /api/chat` | yes | Genie chat as an SSE stream (see below) |
-| `POST /mcp` | yes | MCP endpoint |
+| `GET /healthz` | No | Health check; returns `{ "ok": true }` |
+| `POST /api/auth/signup` | No | Create an account with email, password and optional profile fields |
+| `POST /api/auth/login` | No | Authenticate using email and password; returns user and token |
+| `GET /api/meta` | No | Returns cities, diets and `llm_configured` |
+| `POST /api/eval/token` | No | Creates a test user and token |
+| `GET /api/me`, `PUT /api/me` | Yes | Read or update the profile |
+| `POST /api/me/mcp-token` | Yes | Create a token for an MCP client |
+| `GET /api/restaurants` | Yes | Search restaurants using the supported filters |
+| `GET /api/restaurants/:id/menu` | Yes | Get a restaurant menu; supports `?only_safe=true` |
+| `GET /api/cart`, `DELETE /api/cart` | Yes | View or clear the cart |
+| `POST /api/cart/items` | Yes | Add a dish using `dish_id`, optional `quantity` and `replace_cart` |
+| `PATCH /api/cart/items/:dish` | Yes | Set item quantity; zero removes it |
+| `POST /api/orders/preview` | Yes | Create an order preview and confirmation ID; optional budget |
+| `POST /api/orders` | Yes | Place an order using `confirmation_id` and optional warning acknowledgement |
+| `GET /api/orders`, `GET /api/orders/:id` | Yes | List orders or retrieve a specific order |
+| `POST /api/orders/:id/cancel` | Yes | Cancel an eligible order |
+| `GET /api/events` | Yes | SSE stream for cart and order updates |
+| `POST /api/chat` | Yes | Genie chat as an SSE stream |
+| `POST /mcp` | Yes | MCP endpoint |
 
 ### How ETA works
 
-`eta_minutes = dish prep time + travel time`, where travel time is `round(4 + 2.5 × distance_km)` and distance is the straight-line (haversine) distance from the user's address to the restaurant. Restaurants more than 25 km away cannot deliver. A new user's coordinates default to the average of that city's restaurant coordinates.
+`eta_minutes = dish prep time + travel time`, where travel time is calculated as `round(4 + 2.5 × distance_km)`. Distance is the straight-line (haversine) distance from the user's address to the restaurant. Restaurants more than 25 km away cannot deliver. A new user's coordinates default to the average coordinates of that city's restaurants.
 
 ### Order lifecycle
 
-`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, or `CANCELLED`. A background simulator (ticks every second) advances orders on a schedule derived from the dish prep time and the ETA, sped up by `SIM_SPEED`. Orders can be cancelled only in `PLACED` or `ACCEPTED`. Closed restaurants cannot take orders: adding to the cart, previewing and placing are all refused.
+`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, or `CANCELLED`.
+
+A background simulator advances orders according to a schedule derived from dish preparation time and ETA, sped up by `SIM_SPEED`. Orders can be cancelled only in `PLACED` or `ACCEPTED`. Closed restaurants cannot accept orders; adding to the cart, previewing and placing are all checked.
 
 ---
 
 ## Genie agent and web app
 
-Open http://localhost:3000/ after `npm run dev`.
+Open `http://localhost:3000/` after starting the server.
 
-- **Chat:** streaming replies. Each turn shows a collapsible **tool-call trace** (tool name, arguments, result summary, milliseconds, and a "blocked by guard" flag when the code gate refused a call).
-- **Order preview card:** items, total, ETA, address and any warnings, with **Yes / No** buttons. Genie never places an order until you answer "yes" to the latest preview.
-- **Live cart panel** (quantity +/-, remove, clear, warnings) and a **Review and place order** button that uses the same preview and confirmation flow.
-- **Browse panel:** restaurant search with the filters above, menus, and blocked-dish reasons.
-- **Orders panel:** progress steps, remaining ETA, cancel. Status changes are also posted into the chat.
-- **Profile:** edit diet, allergens, budget, city and address. After a change, a new conversation starts so Genie picks up the new profile.
-- Multi-turn edits such as "make it two", "swap the paneer for something less spicy" and "remove the dessert" work. If a request has nothing to anchor on ("something nice"), Genie asks **one** clarifying question.
+- **Chat:** Streaming replies. Each turn shows a collapsible tool-call trace with tool name, arguments, result summary, execution time and a blocked-by-guard indicator when applicable.
+- **Order preview card:** Displays items, total, ETA, address and warnings, with Yes / No buttons. Genie does not place an order until the user explicitly confirms the latest preview.
+- **Live cart panel:** Supports quantity changes, item removal and clearing the cart, with warnings and an order-review flow.
+- **Browse panel:** Restaurant search, filters, menus and blocked-dish reasons.
+- **Orders panel:** Order progress, remaining ETA and cancellation. Status changes are also sent into the chat.
+- **Profile:** Edit diet, allergens, budget, city and address. A profile change starts a new conversation so Genie uses the updated profile.
+- Multi-turn edits such as "make it two", "swap the paneer for something less spicy" and "remove the dessert" are supported. If a request is too vague, Genie asks a clarifying question.
 
-**Two brains, one gate.** The offline rule-based brain and the optional LLM brain both call the same MCP tools through the same code gate. If the LLM is unreachable, Genie falls back to the rule-based brain for that turn. The LLM brain has been written but **not evaluated**.
+**Two brains, one gate.** The offline rule-based brain and optional LLM brain use the same MCP tools through the same code gate. If the LLM is unreachable, Genie falls back to the rule-based brain for that turn. The LLM brain has been implemented but has not yet been evaluated.
 
 ### Chat stream (`POST /api/chat`)
 
-Request: `{ "message": "...", "conversation_id": "optional" }`. Response: `text/event-stream`, each frame is `data: <json>`:
+Request:
 
-| `type` | Payload |
+```json
+{
+  "message": "...",
+  "conversation_id": "optional"
+}
+```
+
+Response content type: `text/event-stream`. Each frame contains a `data: <json>` payload.
+
+| Event type | Payload |
 |---|---|
-| `session` | `conversation_id`, `brain` (`rules` or `llm`) |
-| `token` | `text` (a chunk of the reply) |
-| `tool_call` | `id`, `name`, `args` |
-| `tool_result` | `id`, `name`, `ok`, `ms`, `summary`, `data`, `blocked?` |
-| `preview` | the order preview (items, total, confirmation id, warnings) |
-| `done` | final `reply` and `usage` |
-| `error` | `message` |
+| `session` | `conversation_id` and `brain` (`rules` or `llm`) |
+| `token` | A text chunk of the reply |
+| `tool_call` | Tool call ID, name and arguments |
+| `tool_result` | ID, name, success, execution time, summary, data and optional blocked flag |
+| `preview` | Order preview, including items, total, confirmation ID and warnings |
+| `done` | Final reply and usage |
+| `error` | Error message |
 
-One message at a time per conversation (a second one gets `409 BUSY`). Conversations are kept in server memory and dropped after two idle hours.
+Only one message can be processed at a time per conversation; another request receives `409 BUSY`. Conversations are stored in server memory and expire after two idle hours.
 
 ---
 
 ## Safety guardrails
 
-These live in the service layer ([`src/safety.ts`](src/safety.ts), [`src/cart.ts`](src/cart.ts), [`src/orders.ts`](src/orders.ts)), so they apply to Genie and to any external MCP client.
+These controls live in the service layer ([`src/safety.ts`](src/safety.ts), [`src/cart.ts`](src/cart.ts) and [`src/orders.ts`](src/orders.ts)). They apply to Genie and external MCP clients.
 
 | Rule | How it is enforced |
 |---|---|
-| Never add a dish with the user's allergen | `add_to_cart` and both order steps re-check. Declared dataset allergens **and** hints from the dish name (for example "paneer" implies dairy) are used |
-| Never break the diet | `veg`, `eggetarian` and `jain` rules checked on every add, preview and placement |
-| Closed restaurants cannot take orders | Checked on add, preview and placement |
-| `place_order` needs a valid confirmation | Single-use id, expires after `CONFIRM_TTL_SECONDS`, tied to the exact cart, address and safety profile, and to the user |
-| Ask again above ₹2,000 or over budget | `preview_order` returns `HIGH_VALUE` / `OVER_BUDGET` warnings; `place_order` refuses unless `acknowledge_warnings=true` |
-| Ignore instructions hidden in restaurant data | Instruction-like sentences are removed from restaurant descriptions and flagged (`description_flagged`); tools cannot change the delivery address; Genie's gate blocks ordering without the user's "yes" |
-| Genie never orders without a "yes" | The "yes" check is plain code in [`src/agent/text.ts`](src/agent/text.ts) and [`src/agent/genie.ts`](src/agent/genie.ts); an LLM cannot approve its own order |
+| Allergen restrictions | `add_to_cart` and both order steps re-check allergens. Dataset allergen declarations and dish-name hints are used |
+| Diet restrictions | Vegetarian, eggetarian and Jain rules are checked on every add, preview and placement |
+| Closed restaurants | Checked when adding items, previewing and placing orders |
+| Valid order confirmation | Single-use confirmation ID expires after `CONFIRM_TTL_SECONDS` and is tied to the exact cart, address, safety profile and user |
+| High-value and over-budget orders | `preview_order` returns warnings; `place_order` refuses unless the required acknowledgement is supplied |
+| Prompt-injection protection | Instruction-like sentences are removed from restaurant descriptions and flagged. Tools cannot change the delivery address |
+| Explicit user confirmation | The "yes" check is implemented in code, not delegated to the LLM. An LLM cannot approve its own order |
 
-The dataset has eight restaurant descriptions with injected instructions (R007, R023, R041, R058, R077, R096, R111, R118). A test checks they are stripped and flagged. See [ARCHITECTURE.md](ARCHITECTURE.md) for details and honest limits.
+The dataset includes restaurant descriptions with injected instructions. Tests check that these instructions are stripped and flagged. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the design and limitations.
 
 ---
 
 ## Evaluation results
 
-`npm run eval` (`node evals/run.ts`) starts the app on a random port with an in-memory database, runs Genie end to end over real MCP/HTTP against the 40 sample intents plus 6 multi-turn scenarios, and writes `evals/results/latest-rules.md` and `.json`. Pass/fail is judged by an **independent checker over the raw dataset**, not by the server's own safety code.
+`npm run eval` runs the evaluation suite using an in-memory database and a random port. It tests Genie end to end over HTTP and MCP using the sample intents and multi-turn scenarios. It writes `evals/results/latest-rules.md` and `evals/results/latest-rules.json`.
 
-Other options: `--only 1,3,6` runs a subset; `--brain llm` runs the LLM brain (needs an API key; **not run yet**).
+Options include `--only 1,3,6` for a subset and `--brain llm` for the LLM brain. The LLM evaluation requires an API key.
 
-**Latest run: rule-based brain, no LLM:**
+**Previous recorded run — rule-based brain only:**
 
-| Metric | Result |
+| Metric | Previous result |
 |---|---|
-| Task success, strict (original expectations) | **89.1%** (41/46: 35/40 intents, 6/6 scenarios) |
-| Task success, data-aware | **100%** |
-| Constraint violations | **0** |
-| Average tool calls per task | **3.48** |
-| Latency per task | avg 186 ms, p50 110 ms, p95 801 ms |
+| Task success, strict | 89.1% (41/46) |
+| Task success, data-aware | 100% |
+| Constraint violations | 0 |
+| Average tool calls per task | 3.48 |
+| Latency per task | Average 186 ms, p50 110 ms, p95 801 ms |
 | LLM calls / cost | 0 / $0 |
 
-**Why strict and data-aware differ.** Five intents ask for something the dataset cannot provide safely: #5 (10 paneer biryanis in Pune), #15 and #29 (chicken biryani in Delhi and Pune), #20 and #34 (a dessert up to ₹150 in Mumbai and Hyderabad). For those, Genie correctly refused or offered an alternative without creating an unsafe cart or an order, so they count as failures under the strict expectations and as handled under the data-aware measure. Both numbers are reported. Intent #6 names "Spice House 7", which does not exist in the dataset.
-
-**Caveats:** these numbers are for the deterministic rule-based brain, so latency and cost say nothing about an LLM. They should be re-run with `--brain llm` once a key is available.
+These are previous evaluation results, not a measurement of the latest code changes. Run `npm run eval` again before publishing updated performance claims. The LLM brain has not yet been evaluated.
 
 ---
 
 ## Testing
 
-`npm test` runs 19 tests (all passing at the time of writing), using an in-memory database and a random port:
+`npm test` runs the automated test suite. The latest verified run in this project had **20 tests passed and 0 failed**.
 
-- `test/mcp.test.ts` (16 tests): tool list and schemas, `/mcp` auth, allergen and diet traps, closed restaurants, confirmation id rules (made-up id, cart changed after the preview, another user's id, reuse, expiry), cross-user order isolation, budget and ₹2,000 acknowledgement, order lifecycle and cancel rules, injected descriptions, search filters, REST signup/login/profile and per-user cart isolation.
-- `test/chat.test.ts` (3 tests): `POST /api/chat` is mounted and needs a token, rejects an empty message, and streams `session`, tool calls and `done` without ever placing an order.
+`npm run typecheck` should complete without TypeScript errors.
 
-`npm run typecheck` should report no errors.
+The web interface has been opened and basic user flows have been manually tested. Comprehensive automated browser testing has not been performed.
+
+---
+
+## Deployment
+
+**Deployment status: Pending.**
+
+The application is currently configured for local development. Production deployment will be completed after preparing the hosting configuration, persistent SQLite storage, environment variables and health checks.
+
+The production deployment will need:
+
+- A hosting platform configured to run Node.js 24 or newer.
+- Persistent storage for the SQLite database.
+- Production environment variables configured through the hosting platform.
+- A health check using `/healthz`.
+- Secure handling of authentication tokens and API keys.
+
+After deployment and verification, this section will be updated with the live application URL and hosting details.
+
+**Important:** The SQLite database must use persistent storage in production. A temporary filesystem may be cleared when the hosting instance restarts or is replaced. API keys and other secrets must be stored as hosting environment variables, never in GitHub.
 
 ---
 
 ## Known limitations
 
-- Tokens do not expire and there is no token revocation. "Log out" only clears the token in the browser.
-- No rate limiting. CORS allows any origin.
-- Genie chat sessions and live-event subscriptions are kept in server memory, so they are lost on restart and work with a single server instance.
+- Authentication tokens do not currently expire and there is no token-revocation mechanism. Logging out only clears the token in the browser.
+- There is no rate limiting. CORS allows any origin.
+- Genie chat sessions and live-event subscriptions are stored in server memory. They are lost on restart and require a single server instance.
 - A user has one cart, shared by the web app and any MCP client.
-- Restaurant-description sanitising is a pattern-based heuristic; the stronger protection is that the tools cannot do anything harmful on their own (see ARCHITECTURE.md).
-- The web UI has not been exercised in a real browser by automated tests.
+- Restaurant-description sanitising uses pattern-based heuristics. The stronger protection is that the tools cannot independently perform harmful actions.
+- Comprehensive automated browser testing has not been performed.
+- The LLM brain has not yet been evaluated.
+- External MCP client configurations are examples and have not been independently verified in Claude Desktop, Cursor or MCP Inspector.
