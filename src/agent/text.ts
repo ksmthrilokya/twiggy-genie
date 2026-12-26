@@ -1,3 +1,4 @@
+
 import { normalizeAllergen, type Diet } from '../safety.ts';
 
 // ---- "yes" detection: done in code, never by the LLM ----------------------------------------------
@@ -18,7 +19,7 @@ export function isAffirmative(text: string): boolean {
 }
 
 export function isNegative(text: string): boolean {
-  return /^\s*(no|nope|nah|stop|cancel|don'?t|do not|never ?mind|not now|wait|abort)\b/i.test(text);
+  return /^\s*(no|nope|nah|stop|cancel|don't|do not|never ?mind|not now|wait|abort)\b/i.test(text);
 }
 
 // ---- request parsing (rule brain + session constraints for every brain) ------------------------------
@@ -38,7 +39,7 @@ const CUISINES: [RegExp, string][] = [
 ];
 
 const IGNORE = new Set(('a an the some any for me my i im am is are be to of in at on with and or but it its that this they them their ' +
-  'please pls want wanna need get order give bring send have like would could can ' +
+  'please pls want wanna need get order give bring send add find search show have like would could can ' +
   'something anything nice good great tasty yummy delicious best food foods meal meals whatever recommend recommends recommended suggest ' +
   'spicy hot fiery mild light bland veg vegetarian vegan jain nonveg eggetarian ' +
   'gluten dairy free allergic allergy lunch dinner breakfast brunch snack snacks ' +

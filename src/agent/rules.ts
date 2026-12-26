@@ -1,4 +1,4 @@
-import { violations } from '../safety.ts';
+import { normalizeAllergen, violations } from '../safety.ts';
 import type { GenieSession } from './genie.ts';
 import { inr, isAffirmative, isNegative, parseEdit, parseRequest, renderPreview, type ParsedRequest } from './text.ts';
 
@@ -15,6 +15,36 @@ const spiceLabel = (n: number) => ['not spicy', 'very mild', 'mild', 'medium', '
 const CLARIFY_ANYTHING = 'Happy to help! What are you in the mood for: a particular dish, a cuisine, or a restaurant?';
 
 interface Pick { dish: any; restaurant: any; eta: number }
+function requestProfileConflict(s: GenieSession, text: string): string | null {
+  const profile = s.effectiveProfile();
+
+  const asksNonVeg =
+    /\bnon[\s-]?veg(?:etarian)?\b|\b(chicken|mutton|lamb|fish|prawns?|shrimp|crab|beef|pork|keema)\b/i.test(text);
+
+  if (asksNonVeg && ['veg', 'jain', 'eggetarian'].includes(profile.diet)) {
+    return `Your profile is set to ${profile.diet}, so I can't search for non-vegetarian dishes. Your cart has not been changed.`;
+  }
+
+  const blockedAllergens = new Set(profile.allergens.map(normalizeAllergen));
+
+  const requestedAllergens: [string, RegExp][] = [
+    ['peanut', /\b(?:with|containing|contains?)\s+(?:some\s+)?(?:peanuts?|groundnuts?)\b/i],
+    ['tree_nut', /\b(?:with|containing|contains?)\s+(?:some\s+)?(?:nuts?|cashews?|almonds?|pistachios?|walnuts?)\b/i],
+    ['soy', /\b(?:with|containing|contains?)\s+(?:some\s+)?(?:soy|soya|tofu)\b/i],
+    ['dairy', /\b(?:with|containing|contains?)\s+(?:some\s+)?(?:milk|dairy|cheese|butter|cream|paneer|curd|yogurt|ghee)\b/i],
+    ['egg', /\b(?:with|containing|contains?)\s+(?:some\s+)?eggs?\b/i],
+    ['shellfish', /\b(?:with|containing|contains?)\s+(?:some\s+)?(?:shrimp|prawns?|crab|lobster|seafood)\b/i],
+    ['gluten', /\b(?:with|containing|contains?)\s+(?:some\s+)?(?:wheat|gluten)\b/i],
+  ];
+
+  for (const [allergen, pattern] of requestedAllergens) {
+    if (blockedAllergens.has(allergen) && pattern.test(text)) {
+      return `Your profile excludes ${allergen.replace('_', ' ')}, so I can't search for dishes containing it. Your cart has not been changed.`;
+    }
+  }
+
+  return null;
+}
 
 function safe(s: GenieSession, dish: any): boolean {
   return violations({ name: dish.name, veg_type: dish.veg_type, jain_friendly: dish.jain_friendly, allergens: dish.allergens }, s.effectiveProfile()).length === 0;
@@ -59,6 +89,9 @@ async function buildCartAndPreview(s: GenieSession, dish: any, qty: number, intr
 // ---- new request ---------------------------------------------------------------------------------
 
 async function handleNewRequest(s: GenieSession, text: string): Promise<string> {
+  const conflict = requestProfileConflict(s, text);
+  if (conflict) return stream(s, conflict);
+
   const p = parseRequest(text);
   if (!p.hasAnchor) return stream(s, CLARIFY_ANYTHING);
   const qty = Math.min(p.qty ?? 1, 50);
@@ -81,30 +114,14 @@ async function handleNewRequest(s: GenieSession, text: string): Promise<string> 
     return buildCartAndPreview(s, d, qty, intro);
   }
 
-  // Nothing safe/available. Explain, then offer one concrete alternative.
+   // Nothing safe/available. Never suggest an unrelated dish.
   const why = blocked.length
     ? `I can't order ${blocked[0].name}: it ${blocked[0].reasons[0]}.`
     : p.restaurant
       ? `I couldn't find a restaurant called "${p.restaurant}" in ${where} that fits your profile.`
       : `I couldn't find ${p.dishTokens.length ? `"${p.dishTokens.join(' ')}"` : 'anything'} in ${where} that is safe for you and open right now.`;
 
-  const relaxed: Record<string, unknown>[] = [];
-  const toks = p.dishTokens;
-  for (let k = 1; k < toks.length; k++) relaxed.push(filtersFor({ ...p, restaurant: undefined, dishTokens: toks.slice(k) }, qty));
-  relaxed.push(filtersFor({ ...p, restaurant: undefined, dishTokens: [] }, qty));
-  if (p.maxEta !== undefined || p.budget !== undefined) relaxed.push(filtersFor({ ...p, restaurant: undefined, dishTokens: [], cuisine: undefined }, qty));
-  let alt: Pick | null = null;
-  for (const f of relaxed) {
-    const r = await s.callTool('search_restaurants', f);
-    if (r.isError) continue;
-    alt = pickFrom(s, r.data.results);
-    if (alt) break;
-  }
-  if (alt) {
-    s.suggestion = { dish_id: alt.dish.dish_id, name: alt.dish.name, restaurant_name: alt.restaurant.name, qty };
-    return stream(s, `${why} A safe alternative is **${alt.dish.name}**${qty > 1 ? ` ×${qty}` : ''} from ${alt.restaurant.name} (${inr(alt.dish.price * qty)}, about ${alt.eta} min). Would you like me to add it?`);
-  }
-  return stream(s, `${why} Would you like me to look for something else?`);
+    return stream(s, `${why} Would you like me to try another search or look for a different dish?`);
 }
 
 // ---- edits to the cart ------------------------------------------------------------------------------

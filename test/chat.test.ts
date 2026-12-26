@@ -44,3 +44,25 @@ test('POST /api/chat streams session, tool calls and done, and never places an o
   const orders = (await (await fetch(`${h.base}/api/orders`, { headers: { authorization: `Bearer ${token}` } })).json()) as any;
   assert.equal(orders.orders.length, 0);
 });
+test("rejects requests that conflict with the user's diet and allergen profile before searching", async () => {
+  const token = await h.token({
+    diet: 'veg',
+    allergens: ['peanut'],
+    city: 'Bengaluru',
+    budget: 500,
+  });
+
+  const r = await post(token, {
+    message: 'Find me a non-veg dish with peanuts.',
+  });
+
+  const body = await r.text();
+  const ev = events(body);
+
+  assert.equal(r.status, 200);
+  assert.match(body.toLowerCase(), /profile/);
+  assert.ok(
+    !ev.some((e) => e.type === 'tool_call'),
+    'Genie must reject the conflicting request before calling any tools',
+  );
+});
