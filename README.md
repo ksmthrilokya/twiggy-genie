@@ -48,7 +48,7 @@ The key idea: **the safety rules are enforced in code, not in prompts.** Allerge
 | Web UI (`public/`) | Implemented | Plain HTML/CSS/JS. Opened and basic user flows manually tested; comprehensive automated browser testing has not been performed |
 | LLM brain eval run | **Not run** | Needs an API key; no LLM numbers are reported |
 | Manual test in Claude Desktop, Cursor or MCP Inspector | **Not done** | Tested with the SDK client in the test suite. The connection snippets below are standard configs, not verified in those apps |
-| Dockerfile, deploy config, `.env.example` | **Pending** | To be added as part of deployment preparation |
+| Dockerfile, deploy config, `.env.example` | **Completed** | Added and committed to the public repository |
 | GitHub repository | **Completed** | Public repository: https://github.com/ksmthrilokya/twiggy-genie |
 | Live deployment | **Completed** | Deployment and live URL :https://twiggy-genie-rlwa.onrender.com |
 | Voice, full Hinglish, group orders, time-of-day or weather suggestions | **Not implemented** | The "yes" detector accepts a few Hinglish words (for example "haan"); that is all |
@@ -444,3 +444,13 @@ The web interface has been opened and basic user flows have been manually tested
 - The LLM brain has not yet been evaluated.
 - External MCP client configurations are examples and have not been independently verified in Claude Desktop, Cursor or MCP Inspector.
 
+
+
+## AI Usage Log
+
+- AI assistant used during development for technical explanations, code suggestions, debugging, test-failure analysis and documentation improvements.
+- AI assistance was used to understand and review the Node.js, TypeScript, Express, SQLite and MCP implementation.
+- The project code, integration, testing and deployment were carried out and verified as part of this project.
+- Genie currently uses the offline rule-based brain by default.
+- An optional LLM integration is present, but no LLM API key is configured in the deployed demo. Therefore, the deployed Genie should not be described as an actively LLM-powered agent.
+- LLM-based evaluation has not been performed. The reported evaluation results are for the rule-based brain only.

@@ -1,4 +1,4 @@
-# Twiggy architecture
+﻿# Twiggy architecture
 
 This document explains how Twiggy is put together and **why** the safety-critical parts live in code. For setup and usage, see [README.md](README.md).
 
@@ -138,12 +138,12 @@ A confirmation id is:
 
 **What the confirmation id does not prove.** It proves that a preview was generated for this exact cart for this user. It cannot prove that a *human* said yes: an external agent could call `preview_order` and then `place_order` straight away. The server's tool instructions tell clients not to, but only Genie enforces the human "yes" in code (section 8). For any other client, the human-approval step depends on that client's behaviour.
 
-### Warnings: asking again above ₹2,000
+### Warnings: asking again above â‚¹2,000
 
 `preview_order` computes warnings and stores them with the confirmation:
 
 - `OVER_BUDGET`: the total is above the budget the user stated for this order (`preview_order.budget`) or, if none, the profile budget.
-- `HIGH_VALUE`: the total is above `HIGH_VALUE_THRESHOLD` (₹2,000 by default).
+- `HIGH_VALUE`: the total is above `HIGH_VALUE_THRESHOLD` (â‚¹2,000 by default).
 
 If there are warnings, `place_order` fails with `ACKNOWLEDGEMENT_REQUIRED` unless `acknowledge_warnings=true` is passed. The refusal does not burn the confirmation. This is covered by a test.
 
@@ -160,7 +160,7 @@ If there are warnings, `place_order` fails with `ACKNOWLEDGEMENT_REQUIRED` unles
 
 ### ETA ([`src/geo.ts`](src/geo.ts))
 
-`eta = round(prep_minutes) + round(4 + 2.5 × km)`, with `km` the haversine distance from the user's coordinates to the restaurant. A cart's ETA uses the longest prep time among its items.
+`eta = round(prep_minutes) + round(4 + 2.5 Ã— km)`, with `km` the haversine distance from the user's coordinates to the restaurant. A cart's ETA uses the longest prep time among its items.
 
 ### Order states ([`src/orders.ts`](src/orders.ts))
 
@@ -287,7 +287,7 @@ flowchart TB
 | Diet | `safety.ts` | `veg` blocks non-veg and egg; `eggetarian` blocks non-veg; `jain` blocks non-veg and egg and requires `jain_friendly`. Dish names are also scanned for meat words (chicken, mutton, fish, prawn and similar), so a mislabelled dish is still caught |
 | Closed restaurants | `cart.ts` `assertOrderable` | `RESTAURANT_CLOSED` on add, preview and place |
 | Delivery range | `catalog.ts` `MAX_DELIVERY_KM = 25` | `OUT_OF_DELIVERY_AREA` |
-| Budget and ₹2,000 | `cart.ts` `computeWarnings`, `orders.ts` | See section 5 |
+| Budget and â‚¹2,000 | `cart.ts` `computeWarnings`, `orders.ts` | See section 5 |
 | Injected restaurant text | `safety.ts` `sanitizeText()` | See below |
 
 ### Prompt injection in restaurant data
@@ -321,7 +321,7 @@ It uses `POST /api/chat` (fetch stream), `GET /api/events` (fetch stream with au
 
 **The change.** In `rules.ts`, `filtersFor` now searches a named dish directly by name and uses a cuisine filter only when no dish name was given (see the comment in that function). Alternatives also keep the requested quantity, and the "not found" message names the dish.
 
-**What remains.** Five of the 40 intents still fail the *strict* expectations (#5, #15, #20, #29, #34). That is not a bug: the dataset has no safe, open dish that matches (for example no biryani dishes at all in some cities, no desserts up to ₹150 in Mumbai or Hyderabad). Genie refuses honestly or offers an alternative, creates no unsafe cart and places no order. Both the strict and data-aware numbers are reported so this is visible.
+**What remains.** Five of the 40 intents still fail the *strict* expectations (#5, #15, #20, #29, #34). That is not a bug: the dataset has no safe, open dish that matches (for example no biryani dishes at all in some cities, no desserts up to â‚¹150 in Mumbai or Hyderabad). Genie refuses honestly or offers an alternative, creates no unsafe cart and places no order. Both the strict and data-aware numbers are reported so this is visible.
 
 ### A bug found outside the evals
 
@@ -339,8 +339,8 @@ A manual smoke test of the web chat returned an empty stream because `POST /api/
 
 ## Not built
 
-- Deployment: no Dockerfile or hosting config yet, and the project has not been deployed.
-- Source control: the git repository is initialised locally, with no commits and no GitHub remote.
+- Deployment: Dockerfile and Render configuration are included; the application is deployed on Render Free.
+- Source control: the project is maintained in a public GitHub repository.
 - LLM brain evaluation (needs an API key).
 - Verification in Claude Desktop, Cursor or MCP Inspector.
 - Voice ordering, full Hinglish, group orders and time-of-day or weather suggestions.
