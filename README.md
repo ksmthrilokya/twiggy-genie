@@ -1,4 +1,4 @@
-# Twiggy: food delivery with an MCP server and the Genie agent
+﻿# Twiggy: food delivery with an MCP server and the Genie agent
 
 Twiggy is a small food-delivery system built so that an AI assistant can order food **safely**.
 
@@ -8,7 +8,7 @@ It has three parts that live in one Node.js project:
 2. **MCP server** at `/mcp` (Streamable HTTP, one bearer token per user) that exposes the commerce API as tools to any MCP-capable assistant.
 3. **Genie**, Twiggy's own web chat agent. It talks to the same MCP tools through the same `/mcp` endpoint that external assistants use.
 
-The key idea: **the safety rules are enforced in code, not in prompts.** Allergens, diet, closed restaurants, the budget and ₹2,000 warnings, and the "you must confirm before ordering" step are all checked by the server, whichever assistant is calling.
+The key idea: **the safety rules are enforced in code, not in prompts.** Allergens, diet, closed restaurants, the budget and â‚¹2,000 warnings, and the "you must confirm before ordering" step are all checked by the server, whichever assistant is calling.
 
 > **Status:** The project is maintained in a public GitHub repository. The application runs locally and has not yet been deployed.
 ---
@@ -40,7 +40,7 @@ The key idea: **the safety rules are enforced in code, not in prompts.** Allerge
 | MCP server at `/mcp`, 12 tools with typed input and output schemas | Implemented | Tested with the official MCP SDK client |
 | `place_order` needs a valid, unexpired confirmation id | Implemented | Enforced in the service layer; tested |
 | Genie agent (multi-turn, clarifying question, preview then "yes") | Implemented | Offline rule-based brain by default; LLM brain is optional |
-| Guardrails in code (allergen, diet, ₹2,000, injected text) | Implemented | Tested |
+| Guardrails in code (allergen, diet, â‚¹2,000, injected text) | Implemented | Tested |
 | Evals (40 intents + 6 multi-turn scenarios) | Implemented | Results below are for the **rule-based brain only** |
 | Streaming replies with a tool-call trace | Implemented | Server-Sent Events (SSE) |
 | Preference memory ("your usual") | Implemented | From past orders, via `order_history` |
@@ -94,7 +94,7 @@ All variables are optional. Defaults come from [`src/config.ts`](src/config.ts) 
 | `DB_PATH` | `.tmp/twiggy.db` | SQLite database file. Use `:memory:` for a temporary in-memory database |
 | `SIM_SPEED` | `6` | How much faster than real time the order simulator runs (6 = one simulated minute per 10 real seconds) |
 | `CONFIRM_TTL_SECONDS` | `300` | How long a `preview_order` confirmation ID remains valid |
-| `HIGH_VALUE_THRESHOLD` | `2000` | Orders above this total (₹) need explicit acknowledgement |
+| `HIGH_VALUE_THRESHOLD` | `2000` | Orders above this total (â‚¹) need explicit acknowledgement |
 | `EVAL_TOKEN_ENABLED` | enabled | Set to `false` to disable `POST /api/eval/token`. The web app's demo button uses this endpoint |
 | `GENIE_BRAIN` | `auto` | `rules` = always use the offline brain; `llm` = use the LLM brain; `auto` = use the LLM only when an API key is configured |
 | `MCP_URL` | `http://127.0.0.1:<port>/mcp` | URL Genie uses to reach the MCP endpoint |
@@ -125,32 +125,32 @@ For production hosting, configure environment variables through the hosting plat
 
 ```text
 twiggy-genie/
-├─ data/                     restaurants.json, dishes.json, intents.json
-├─ public/                   Genie web app: index.html, styles.css, app.js
-├─ src/
-│  ├─ server.ts              Express app: /healthz, /mcp, /api, static files
-│  ├─ config.ts              Environment-driven settings
-│  ├─ db.ts                  SQLite schema, transactions, dataset seeding
-│  ├─ auth.ts                Users, passwords, bearer tokens, profile validation
-│  ├─ safety.ts              Allergen/diet rules and prompt-injection sanitiser
-│  ├─ geo.ts                 Distance, travel time, ETA
-│  ├─ catalog.ts             Search, menus, restaurant/dish views
-│  ├─ cart.ts                Cart, warnings, cart fingerprint
-│  ├─ orders.ts              Preview, place, track, cancel, lifecycle simulator
-│  ├─ events.ts              In-process pub/sub for live updates
-│  ├─ mcp.ts                 MCP server (tools, schemas, bearer auth)
-│  ├─ api.ts                 REST routes under /api
-│  ├─ chat.ts                POST /api/chat (SSE) for Genie
-│  └─ agent/
-│     ├─ genie.ts            Session, code gate, trace events
-│     ├─ rules.ts             Offline rule-based brain
-│     ├─ llm.ts               Optional LLM brain (OpenAI-compatible tool calling)
-│     ├─ text.ts              "Yes" detection, request parsing, preview text
-│     └─ mcpClient.ts         MCP client Genie uses
-├─ test/                     Automated tests
-├─ evals/                    Evaluation runner and results
-├─ ARCHITECTURE.md            System architecture and design decisions
-└─ README.md
+â”œâ”€ data/                     restaurants.json, dishes.json, intents.json
+â”œâ”€ public/                   Genie web app: index.html, styles.css, app.js
+â”œâ”€ src/
+â”‚  â”œâ”€ server.ts              Express app: /healthz, /mcp, /api, static files
+â”‚  â”œâ”€ config.ts              Environment-driven settings
+â”‚  â”œâ”€ db.ts                  SQLite schema, transactions, dataset seeding
+â”‚  â”œâ”€ auth.ts                Users, passwords, bearer tokens, profile validation
+â”‚  â”œâ”€ safety.ts              Allergen/diet rules and prompt-injection sanitiser
+â”‚  â”œâ”€ geo.ts                 Distance, travel time, ETA
+â”‚  â”œâ”€ catalog.ts             Search, menus, restaurant/dish views
+â”‚  â”œâ”€ cart.ts                Cart, warnings, cart fingerprint
+â”‚  â”œâ”€ orders.ts              Preview, place, track, cancel, lifecycle simulator
+â”‚  â”œâ”€ events.ts              In-process pub/sub for live updates
+â”‚  â”œâ”€ mcp.ts                 MCP server (tools, schemas, bearer auth)
+â”‚  â”œâ”€ api.ts                 REST routes under /api
+â”‚  â”œâ”€ chat.ts                POST /api/chat (SSE) for Genie
+â”‚  â””â”€ agent/
+â”‚     â”œâ”€ genie.ts            Session, code gate, trace events
+â”‚     â”œâ”€ rules.ts             Offline rule-based brain
+â”‚     â”œâ”€ llm.ts               Optional LLM brain (OpenAI-compatible tool calling)
+â”‚     â”œâ”€ text.ts              "Yes" detection, request parsing, preview text
+â”‚     â””â”€ mcpClient.ts         MCP client Genie uses
+â”œâ”€ test/                     Automated tests
+â”œâ”€ evals/                    Evaluation runner and results
+â”œâ”€ ARCHITECTURE.md            System architecture and design decisions
+â””â”€ README.md
 ```
 
 ---
@@ -203,7 +203,7 @@ Allergen names used in the data include `peanut`, `tree_nut`, `soy`, `dairy`, `e
 
 Each call creates a new user with a temporary email such as `eval-<random>@eval.twiggy.local` and no password. Set `EVAL_TOKEN_ENABLED=false` to disable this endpoint on a public deployment.
 
-For a regular account, use `POST /api/auth/signup` or `POST /api/auth/login`. Both return a token. You can also log in to the web app and use **Profile → Connect an MCP client** to create a separate token for an MCP client.
+For a regular account, use `POST /api/auth/signup` or `POST /api/auth/login`. Both return a token. You can also log in to the web app and use **Profile â†’ Connect an MCP client** to create a separate token for an MCP client.
 
 ---
 
@@ -236,15 +236,15 @@ The eight tools required by the brief are `search_restaurants`, `get_menu`, `add
 
 ```text
 search_restaurants / get_menu
-          ↓
+          â†“
      add_to_cart
-          ↓
+          â†“
     preview_order
-          ↓
+          â†“
   Show preview to user
-          ↓
+          â†“
  User explicitly says "yes"
-          ↓
+          â†“
  place_order(confirmation_id)
 ```
 
@@ -319,11 +319,11 @@ All REST endpoints are under `/api`. Except where noted, they require `Authoriza
 
 ### How ETA works
 
-`eta_minutes = dish prep time + travel time`, where travel time is calculated as `round(4 + 2.5 × distance_km)`. Distance is the straight-line (haversine) distance from the user's address to the restaurant. Restaurants more than 25 km away cannot deliver. A new user's coordinates default to the average coordinates of that city's restaurants.
+`eta_minutes = dish prep time + travel time`, where travel time is calculated as `round(4 + 2.5 Ã— distance_km)`. Distance is the straight-line (haversine) distance from the user's address to the restaurant. Restaurants more than 25 km away cannot deliver. A new user's coordinates default to the average coordinates of that city's restaurants.
 
 ### Order lifecycle
 
-`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, or `CANCELLED`.
+`PLACED â†’ ACCEPTED â†’ PREPARING â†’ OUT_FOR_DELIVERY â†’ DELIVERED`, or `CANCELLED`.
 
 A background simulator advances orders according to a schedule derived from dish preparation time and ETA, sped up by `SIM_SPEED`. Orders can be cancelled only in `PLACED` or `ACCEPTED`. Closed restaurants cannot accept orders; adding to the cart, previewing and placing are all checked.
 
@@ -394,7 +394,7 @@ The dataset includes restaurant descriptions with injected instructions. Tests c
 
 Options include `--only 1,3,6` for a subset and `--brain llm` for the LLM brain. The LLM evaluation requires an API key.
 
-**Previous recorded run — rule-based brain only:**
+**Previous recorded run â€” rule-based brain only:**
 
 | Metric | Previous result |
 |---|---|
@@ -427,7 +427,7 @@ The web interface has been opened and basic user flows have been manually tested
 
 - Hosting Platform: Render (Free Plan)
 - Live Application: https://twiggy-genie-rlwa.onrender.com
-- GitHub Repository: https://github.com/ksmthrilokry/twiggy-genie
+- GitHub Repository: https://github.com/ksmthrilokya/twiggy-genie
 - Deployment Status: Live
 - Health Check Endpoint: `/healthz`
 
@@ -443,3 +443,4 @@ The web interface has been opened and basic user flows have been manually tested
 - Comprehensive automated browser testing has not been performed.
 - The LLM brain has not yet been evaluated.
 - External MCP client configurations are examples and have not been independently verified in Claude Desktop, Cursor or MCP Inspector.
+
