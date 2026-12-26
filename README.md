@@ -50,7 +50,7 @@ The key idea: **the safety rules are enforced in code, not in prompts.** Allerge
 | Manual test in Claude Desktop, Cursor or MCP Inspector | **Not done** | Tested with the SDK client in the test suite. The connection snippets below are standard configs, not verified in those apps |
 | Dockerfile, deploy config, `.env.example` | **Pending** | To be added as part of deployment preparation |
 | GitHub repository | **Completed** | Public repository: https://github.com/ksmthrilokya/twiggy-genie |
-| Live deployment | **Pending** | Deployment and live URL will be added after hosting setup and verification |
+| Live deployment | **Completed** | Deployment and live URL :https://twiggy-genie-rlwa.onrender.com |
 | Voice, full Hinglish, group orders, time-of-day or weather suggestions | **Not implemented** | The "yes" detector accepts a few Hinglish words (for example "haan"); that is all |
 
 ---
@@ -421,23 +421,17 @@ The web interface has been opened and basic user flows have been manually tested
 
 ## Deployment
 
-**Deployment status: Pending.**
+**Deployment status:**
 
-The application is currently configured for local development. Production deployment will be completed after preparing the hosting configuration, persistent SQLite storage, environment variables and health checks.
+**Status: Successfully Deployed**
 
-The production deployment will need:
+- Hosting Platform: Render (Free Plan)
+- Live Application: https://twiggy-genie-rlwa.onrender.com
+- GitHub Repository: https://github.com/ksmthrilokry/twiggy-genie
+- Deployment Status: Live
+- Health Check Endpoint: `/healthz`
 
-- A hosting platform configured to run Node.js 24 or newer.
-- Persistent storage for the SQLite database.
-- Production environment variables configured through the hosting platform.
-- A health check using `/healthz`.
-- Secure handling of authentication tokens and API keys.
-
-After deployment and verification, this section will be updated with the live application URL and hosting details.
-
-**Important:** The SQLite database must use persistent storage in production. A temporary filesystem may be cleared when the hosting instance restarts or is replaced. API keys and other secrets must be stored as hosting environment variables, never in GitHub.
-
----
+**Note:** Render Free instances may spin down after inactivity, so the first request can take additional time to load.
 
 ## Known limitations
 
